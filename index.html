@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>도서 검색 시스템 - 전체 데이터</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-top">
+                <div class="user-info">
+                    {% if user_id %}
+                    <span class="welcome-msg">{{ user_id }}님 환영합니다!</span>
+                    <button onclick="viewWishlist()" class="btn wishlist-btn">❤️ 나의 찜 목록</button>
+                    <button onclick="logout()" class="btn secondary">로그아웃</button>
+                    {% else %}
+                    <button onclick="goToLogin()" class="btn primary">로그인</button>
+                    {% endif %}
+                </div>
+            </div>
+            <h1>📚 도서 검색 시스템</h1>
+            <p>배형주 아빠 배기공</p>
+        </header>
+
+        <!-- 나의 찜 목록 섹션 (로그인 시 표시) -->
+        {% if user_id %}
+        <section class="wishlist-section" id="wishlistSection" style="display: none;">
+            <div class="popular-category">
+                <div class="category-header">
+                    <h3>❤️ 나의 찜 목록</h3>
+                </div>
+                <div id="wishlistContainer" class="books-container">
+                    <div class="loading">찜 목록 불러오는 중...</div>
+                </div>
+            </div>
+        </section>
+        {% endif %}
+
+        <!-- 검색 섹션 탭 -->
+        <div class="search-tabs">
+            <button class="tab-btn active" data-tab="keyword-search">🔍 키워드 검색</button>
+            <button class="tab-btn" data-tab="genre-search">📚 장르 검색</button>
+        </div>
+
+        <!-- 키워드 검색 섹션 -->
+        <div id="keyword-search" class="tab-content active">
+            <div class="search-section">
+                <form id="searchForm" class="search-form">
+                    <div class="form-group">
+                        <label for="searchField">검색 조건</label>
+                        <select id="searchField" name="field">
+                            <option value="일반">일반 검색</option>
+                            <option value="도서명">도서명</option>
+                            <option value="저자명">저자명</option>
+                            <option value="총서명">총서명</option>
+                            <option value="청구기호">청구기호</option>
+                            <option value="출판사">출판사</option>
+                            <option value="등록번호">등록번호</option>
+                        </select>
+                        <div class="search-hint" id="searchHint">
+                            모든 필드에서 통합 검색
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="searchQuery">검색어</label>
+                        <input type="text" id="searchQuery" name="query" 
+                               placeholder="예: 드론, 크리스티네, 808, 두산동아..." required>
+                        <div class="search-hint">
+                            &nbsp;
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="searchButton">검색 실행</label>
+                        <button type="submit" class="btn primary" id="searchButton">검색하기</button>
+                        <div class="search-hint">
+                            &nbsp;
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 장르 검색 섹션 -->
+        <div id="genre-search" class="tab-content">
+            <div class="search-section">
+                <h3>📚 장르별 검색</h3>
+                <p class="search-description">도서의 장르와 세부장르를 선택하여 관련 도서를 찾습니다</p>
+                
+                <form id="genreSearchForm" class="search-form genre-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="genreSelect">장르 <span class="required">*</span></label>
+                            <div class="custom-select">
+                                <select id="genreSelect" name="genre" required>
+                                    <option value="">장르를 선택해주세요</option>
+                                </select>
+                            </div>
+                            <div class="form-hint">도서의 장르로 검색합니다</div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="subgenreSelect">세부장르</label>
+                            <div class="custom-select">
+                                <select id="subgenreSelect" name="subgenre" disabled>
+                                    <option value="">장르 선택 후 사용 가능</option>
+                                </select>
+                            </div>
+                            <div class="form-hint">원하는 세부장르가 있다면 선택하세요</div>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn genre-btn">장르로 검색</button>
+                        <button type="button" id="resetGenreBtn" class="btn secondary">조건 초기화</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 검색 결과 섹션 -->
+        <div id="results" class="results-section">
+            <div class="results-header">
+                <h3 id="resultsTitle">검색 결과</h3>
+                <div id="resultsCount" class="results-count"></div>
+            </div>
+            <div class="loading" id="loading" style="display: none;">
+                데이터를 불러오는 중...
+            </div>
+            <div id="resultsContainer">
+                <!-- 검색 결과가 여기에 표시됩니다 -->
+            </div>
+        </div>
+
+        <div class="stats-section">
+            <div class="stat-card">
+                <h3>총 도서 수</h3>
+                <p id="total-books">계산 중...</p>
+            </div>
+            <button onclick="loadAllBooks()" class="btn secondary">모든 도서 보기</button>
+        </div>
+
+        <!-- 인기도서 섹션 -->
+        <div class="popular-books-section">
+            <!-- 2025년 인기 도서 -->
+            <div class="popular-category">
+                <div class="category-header">
+                    <h3>🎯 2025년 인기 대출 도서 TOP 10</h3>
+                </div>
+                <div class="books-container" id="popular-books-2025">
+                    <div class="loading">로딩 중...</div>
+                </div>
+            </div>
+
+            <!-- 전체 인기 도서 -->
+            <div class="popular-category">
+                <div class="category-header">
+                    <h3>📊 전체 학년의 인기도서</h3>
+                    <button onclick="loadAllPopularBooks()" class="btn secondary">더보기</button>
+                </div>
+                <div id="all-popular-books" class="books-container">
+                    <div class="loading">인기도서 불러오는 중...</div>
+                </div>
+            </div>
+
+            <!-- 학년별 인기 도서 -->
+            <div class="popular-category">
+                <div class="category-header">
+                    <h3>🎯 학년별 인기도서</h3>
+                    <div class="grade-tabs" id="gradeTabs" style="display: flex; gap: 8px; flex-wrap: wrap; padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px; background: #f8f9fa; min-height: 60px;">
+                        <!-- 학년 탭이 여기에 동적으로 생성됩니다 -->
+                        <div style="color: #666; padding: 10px;">학년 목록 불러오는 중...</div>
+                    </div>
+                </div>
+                <div id="grade-popular-books" class="books-container">
+                    <div class="welcome-message">
+                        <p>위에서 학년을 선택해주세요</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
